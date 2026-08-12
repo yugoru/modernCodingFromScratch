@@ -1,0 +1,61 @@
+# Пайплайн: набор проверок, которые запускаются сами при каждом изменении.
+#
+# Смысл в том, чтобы поломку находил робот, а не пользователь. Порядок шагов не случаен:
+# сначала самое дешёвое и быстрое (линтер), потом тесты. Нет смысла гонять тесты пять минут,
+# если код не проходит проверку за пять секунд.
+#
+# Файл написан для GitHub Actions. Если репозиторий переедет на GitVerse, GitFlic или
+# самостоятельный GitLab — синтаксис будет другим, а порядок шагов останется тем же.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: booking
+          POSTGRES_PASSWORD: booking_ci_password
+          POSTGRES_DB: booking
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U booking"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking_ci_password
+      POSTGRES_DB: booking
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      APP_ENV: ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Установить зависимости
+        run: pip install -r requirements.txt
+
+      - name: Линтер
+        run: ruff check .
+
+      - name: Применить миграции
+        run: python scripts/migrate.py
+
+      - name: Тесты
+        run: pytest -q

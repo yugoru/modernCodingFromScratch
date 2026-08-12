@@ -1,0 +1,22 @@
+# Настройки с паролями. Главная строчка в этом файле.
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Редакторы
+.idea/
+.vscode/
+*.swp
+
+# Операционные системы
+.DS_Store
+Thumbs.db
+
+# Данные базы, если решите хранить их рядом с проектом
+pgdata/

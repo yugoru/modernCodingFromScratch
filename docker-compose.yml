@@ -1,0 +1,39 @@
+# Здесь описано, из каких частей состоит запуск: приложение и база данных.
+# Одна команда `make up` поднимает обе — и они сразу видят друг друга по именам `app` и `db`.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Том — это место, где данные переживают перезапуск контейнера.
+      # Без него база очищалась бы при каждом `make down`.
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Порт наружу, чтобы при желании подключиться к базе с компьютера.
+      - "5432:5432"
+    healthcheck:
+      # Приложение стартует раньше, чем база успевает подготовиться. Без этой проверки
+      # первое подключение падало бы с непонятной ошибкой — классическая ловушка новичка.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      # Код подключён напрямую: правки видны без пересборки образа.
+      - .:/code
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
