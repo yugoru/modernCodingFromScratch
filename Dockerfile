@@ -6,7 +6,8 @@ FROM python:3.12-slim
 # Python не будет копить .pyc-файлы и станет писать логи сразу, а не придерживать их в буфере.
 # Второе важно: без этого вы не увидите сообщений приложения в `make logs`.
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/code
 
 WORKDIR /code
 

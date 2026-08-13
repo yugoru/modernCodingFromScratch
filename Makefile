@@ -8,9 +8,9 @@
 up:            ## поднять приложение и базу
 	docker compose up -d --build
 	@echo ""
-	@echo "Приложение: http://localhost:8000"
-	@echo "Проверка:   http://localhost:8000/health"
-	@echo "Если страница не открывается — сначала посмотрите: make logs"
+	@echo "App:    http://localhost:8000"
+	@echo "Health: http://localhost:8000/health"
+	@echo "If the page does not open, check the logs first: make logs"
 
 down:          ## остановить всё
 	docker compose down

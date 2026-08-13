@@ -7,7 +7,10 @@ from datetime import date, datetime, time
 from app.domain.booking import Booking, BookingStatus
 from app.infrastructure.db import connection
 
-_COLUMNS = "id, master_id, service_id, client_name, client_phone, starts_at, duration_minutes, status"
+_COLUMNS = (
+    "id, master_id, service_id, client_name, client_phone, "
+    "starts_at, duration_minutes, status"
+)
 
 
 def _to_booking(row: dict) -> Booking:
