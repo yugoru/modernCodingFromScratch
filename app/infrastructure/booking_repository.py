@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 
-from app.domain.booking import Booking, BookingStatus
+import psycopg
+
+from app.domain.booking import Booking, BookingError, BookingStatus
 from app.infrastructure.db import connection
+
+SLOT_TAKEN = "Это время только что занял другой клиент. Выберите, пожалуйста, другое."
 
 _COLUMNS = (
     "id, master_id, service_id, client_name, client_phone, "
@@ -28,6 +32,35 @@ def _to_booking(row: dict) -> Booking:
 
 class PostgresBookingRepository:
     def add(self, booking: Booking) -> Booking:
+        """Сохранить запись.
+
+        Проверка «свободно ли время» в сценарии не даёт гарантии: между проверкой и записью
+        проходит время, и два одновременных клиента оба видят слот свободным. Гарантию даёт
+        ограничение базы (migrations/0002) — но оно падает технической ошибкой, а не понятным
+        отказом. Поэтому здесь ошибка базы переводится на человеческий язык: без этого второй
+        клиент видел «Internal Server Error» вместо объяснения (проверено drills/05).
+
+        Второй сюрприз: при одновременной вставке PostgreSQL иногда обнаруживает взаимную
+        блокировку раньше, чем нарушение ограничения, и обрывает одну из транзакций с
+        DeadlockDetected. Это не ошибка данных, а следствие гонки, поэтому такую попытку
+        имеет смысл повторить: со второго раза конкурент уже закончил, и мы либо запишемся,
+        либо получим честный отказ «занято».
+        """
+        try:
+            return self._insert(booking)
+        except psycopg.errors.ExclusionViolation as error:
+            raise BookingError(SLOT_TAKEN) from error
+        except (psycopg.errors.DeadlockDetected, psycopg.errors.SerializationFailure):
+            pass  # разошлись с конкурентом — пробуем ещё раз
+
+        try:
+            return self._insert(booking)
+        except psycopg.errors.ExclusionViolation as error:
+            raise BookingError(SLOT_TAKEN) from error
+        except (psycopg.errors.DeadlockDetected, psycopg.errors.SerializationFailure) as error:
+            raise BookingError(SLOT_TAKEN) from error
+
+    def _insert(self, booking: Booking) -> Booking:
         with connection() as conn:
             row = conn.execute(
                 f"""
