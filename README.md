@@ -1,4 +1,6 @@
-# modernCodingFromScratch
+# Вайбкодинг всерьёз: учебный проект для работы с ИИ-агентом
+
+> **In English.** A starter project for a vibe coding course for non-programmers: a booking service in Docker (Python, PostgreSQL) where you write specs, give tasks to an AI agent and review the result. Documentation is in Russian.
 
 Скелет учебного проекта к курсу «Вайбкодинг всерьёз: как непрограммисту спроектировать и довести
 веб-приложение до продакшена».
